@@ -1,0 +1,12 @@
+{
+  // New files use LF, not Windows CRLF
+  "files.eol": "\n",
+  // Every file ends with a newline
+  "files.insertFinalNewline": true,
+  // Remove spaces at line ends on save
+  "files.trimTrailingWhitespace": true,
+  // ...except in Markdown, where two trailing spaces mean a line break (matches .editorconfig)
+  "[markdown]": {
+    "files.trimTrailingWhitespace": false
+  }
+}

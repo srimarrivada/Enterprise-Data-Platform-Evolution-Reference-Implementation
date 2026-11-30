@@ -1,0 +1,43 @@
+# How Git stores line endings, and which files are binary. Overrides core.autocrlf for this repo.
+# When several patterns match a file, the later line wins, so specific rules come after the default.
+# Comments must be on their own line. Show the rules for a file with: git check-attr -a <file>
+# After changing this file, re-apply it to tracked files with: git add --renormalize .
+
+# Default: Git detects text files (text=auto) and stores and checks them out with LF (eol=lf),
+# on every operating system.
+*               text=auto eol=lf
+
+# Windows-only scripts must keep CRLF or cmd/PowerShell misbehave
+# (cmd.exe can misread labels and goto in LF batch files).
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+*.ps1           text eol=crlf
+
+# Shell scripts must stay LF (they run in Git Bash, WSL and containers).
+# Already covered by the default; repeated so the rule survives future edits.
+# A CRLF script fails in WSL with: $'\r': command not found
+*.sh            text eol=lf
+
+# Binary files: no diff, no line-ending changes.
+# "binary" is shorthand for -text -diff -merge. Listed explicitly so detection can never guess wrong.
+# Images and documents (screenshots, the generated Word document).
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.pdf           binary
+*.docx          binary
+*.xlsx          binary
+*.pptx          binary
+# Data files (Parquet, Tableau extracts).
+*.parquet       binary
+*.hyper         binary
+# Packages and archives (JDBC drivers, Python wheels).
+*.jar           binary
+*.whl           binary
+*.zip           binary
+*.gz            binary
+
+# Show these as generated in GitHub diffs: collapsed in pull requests and left out of language stats.
+*.drawio.svg    linguist-generated
