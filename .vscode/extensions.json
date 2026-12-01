@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "charliermarsh.ruff",
+    "ms-python.python",
+    "redhat.vscode-yaml",
+    "hashicorp.terraform"
+  ]
+}

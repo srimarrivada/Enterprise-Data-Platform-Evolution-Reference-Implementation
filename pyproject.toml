@@ -1,0 +1,66 @@
+# Repo-wide tool settings. Not an installable package: framework/ and mock-workday/
+# get their own pyproject.toml (P0-05, P0-09).
+
+# ---------------------------------------------------------------- ruff (linter + formatter)
+
+[tool.ruff]
+# Lint against Python 3.11 syntax, the version the whole project runs on.
+target-version = "py311"
+# Maximum line length for the formatter and for the E501 check (comments included).
+line-length = 110
+# Source roots, so import sorting (I) can tell first-party imports from third-party ones.
+src = ["framework/src", "mock-workday", "scripts"]
+# Build output and lake data are never linted.
+extend-exclude = ["build", "data"]
+
+[tool.ruff.lint]
+# E/W  pycodestyle (style)          F    pyflakes (unused names, undefined names)
+# I    isort (import order)         B    bugbear (likely bugs)
+# UP   pyupgrade (modern syntax)    SIM  simplifications
+# S    bandit (security)            PTH  prefer pathlib over os.path
+
+# RUF  ruff-specific rules
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S", "PTH", "RUF"]
+# E501: ruff format wraps code at line-length; long strings and comments are left to review.
+# S603/S607: scripts call git, java and ssh with fixed argument lists.
+ignore = ["E501", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may use plain assert (S101) and dummy passwords (S105, S106).
+"**/tests/**" = ["S101", "S105", "S106"]
+
+[tool.ruff.format]
+# Always format strings with double quotes.
+quote-style = "double"
+
+# ---------------------------------------------------------------- pytest
+
+[tool.pytest.ini_options]
+# Refuse to run on pytest older than 8.
+minversion = "8.0"
+# -ra                     summary line for every test that didn't pass (skips show their reason)
+# --strict-markers        an undeclared marker (for example a typo) is an error, not a silent no-op
+# --import-mode=importlib test files with the same name in different packages don't clash
+addopts = "-ra --strict-markers --import-mode=importlib"
+# Add scripts/ to the import path, so modules in scripts/ are importable from tests.
+pythonpath = ["scripts"]
+
+# Infrastructure markers. conftest.py skips a marked test when its dependency isn't available.
+markers = [
+    "spark: needs Java and PySpark",
+    "parity: compares the python and spark engines (needs Java and PySpark)",
+    "hdfs: needs WebHDFS reachable (WEBHDFS_URL)",
+    "hive: needs HiveServer2 reachable (HIVE_JDBC_URL)",
+    "kafka: needs a Kafka broker reachable (KAFKA_BOOTSTRAP)",
+    "redis: needs Redis reachable (REDIS_URL)",
+    "mongo: needs MongoDB reachable (MONGO_URI)",
+    "cassandra: needs Cassandra reachable (CASSANDRA_CONTACT_POINTS)",
+    "azure: needs Azure credentials; runs only with EDP_CLOUD_TESTS=1",
+    "aws: needs AWS credentials; runs only with EDP_CLOUD_TESTS=1",
+]
+
+# ---------------------------------------------------------------- pyright / Pylance (VS Code)
+
+[tool.pyright]
+# Let VS Code resolve `from edp_env import ...` the same way pytest does.
+extraPaths = ["scripts"]
