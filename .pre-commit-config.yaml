@@ -1,0 +1,48 @@
+# Runs on every `git commit` after `make setup`. CI runs the same hooks on all files (P0-03).
+# By default the hooks check only the staged files. Run them on everything: pre-commit run --all-files
+# If a hook changes a file, the commit stops: review the change, `git add -A`, commit again.
+repos:
+  # General file hygiene hooks.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      # Block files over 500 KB (same limit as check.sh); the generated .docx is allowed.
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+        exclude: '\.docx$'
+      # Block leftover <<<<<<< / >>>>>>> merge markers.
+      - id: check-merge-conflict
+      # Syntax checks. YAML files may hold several documents (--- separators, as in Kubernetes files).
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+      - id: check-toml
+      - id: check-json
+        exclude: '^\.vscode/'
+      # Block private keys (SSH, TLS) from being committed.
+      - id: detect-private-key
+      # Every file ends with exactly one newline.
+      - id: end-of-file-fixer
+      # Remove trailing spaces, except a Markdown hard line break (two trailing spaces).
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+
+  # Ruff: same version as requirements-dev.txt, so hook and `make check` agree.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      # Lint and apply safe autofixes.
+      - id: ruff
+        args: ["--fix"]
+      # Format the code.
+      - id: ruff-format
+
+  # Project-specific hooks.
+  - repo: local
+    hooks:
+      # language "fail": any matching file fails the commit with this message.
+      # The pattern matches only files named exactly ".env", so .env.example is allowed.
+      - id: no-env-files
+        name: block .env files (they hold secrets)
+        language: fail
+        entry: ".env files hold secrets; keep them out of git (use .env.example)"
+        files: '(^|/)\.env$'
