@@ -1,4 +1,5 @@
 # Enterprise Data Platform Evolution: Reference Implementation
+[![CI](https://github.com/srimarrivada/Enterprise-Data-Platform-Evolution-Reference-Implementation/actions/workflows/ci.yml/badge.svg)](https://github.com/srimarrivada/Enterprise-Data-Platform-Evolution-Reference-Implementation/actions/workflows/ci.yml)
 
 Runnable reference implementation of the
 [Enterprise Data Platform Evolution Reference Architecture](https://github.com/srimarrivada/Enterprise-Data-Platform-Evolution-Reference-Architecture):

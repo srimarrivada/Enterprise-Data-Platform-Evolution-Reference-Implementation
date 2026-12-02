@@ -1,0 +1,100 @@
+# Continuous Integration: Runs on every pull request and on every push to main.
+# Calls the same scripts a developer runs locally, through the no-make path (bash scripts/...).
+# Later steps add jobs here: docs (P0-04), spark (P1-04), dag-parse (P1-13), terraform (P4-11).
+#
+# Required status checks on main match the job NAMES below: "pre-commit", "check (ubuntu-latest)"
+# and "check (windows-latest)". If you rename a job or change the matrix, update the main ruleset
+# in the same PR, or every PR waits for a check that never reports.
+
+# Name shown in the Actions tab and used in the README badge URL (ci.yml).
+name: CI
+
+on:
+  # Pull requests to any branch: runs when the PR is opened, reopened, or gets a new push.
+  pull_request:
+  # Pushes to main only (in practice, squash merges). Feature-branch pushes are covered by
+  # pull_request, so this filter stops every PR push from running CI twice.
+  push:
+    branches: [main]
+  # Manual re-run from the Actions tab.
+  workflow_dispatch:
+
+# Least privilege: CI only reads the code.
+# Matches Settings -> Actions -> Workflow permissions (read-only), so the token can't push or edit.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run still in progress.
+# github.ref is refs/pull/<n>/merge for a PR and refs/heads/main for main, so each PR has its own group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- pre-commit (all hooks, all files)
+
+  # Local hooks check staged files only and can be skipped (--no-verify); this job checks the whole tree.
+  pre-commit:
+    name: pre-commit
+    runs-on: ubuntu-latest
+    steps:
+      # Shallow clone of the commit being tested (enough for git ls-files).
+      - uses: actions/checkout@v4
+      # Same Python as the venv, so hooks behave as they do on a laptop.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Hook environments are downloaded once and reused until the hook versions change.
+      # The key is a hash of the config: changing a hook rev creates a new key and a fresh download.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      # No venv needed here: each CI runner is a throwaway machine.
+      - run: python -m pip install -r requirements-dev.txt
+      # Fails if any hook fails OR would change a file.
+      # --show-diff-on-failure prints what a fixing hook would change.
+      - run: pre-commit run --all-files --show-diff-on-failure
+
+  # ---------------------------------------------------------------- check (Definition of Done, item 1)
+
+  check:
+    # The matrix value goes into the name: "check (ubuntu-latest)" and "check (windows-latest)".
+    name: check (${{ matrix.os }})
+    strategy:
+      # Report both platforms even if one fails.
+      # (By default one failing leg cancels the other, hiding whether the problem is OS-specific.)
+      fail-fast: false
+      matrix:
+        # Windows runs the same bash scripts in Git Bash, like a contributor's laptop.
+        # It exercises the Windows-only paths: py -3.11, .venv/Scripts/python.exe, and a runner with
+        # core.autocrlf=true, which proves .gitattributes keeps files LF.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # Every "run:" step uses bash (Git Bash on Windows), so the scripts run unchanged on both.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # Python 3.11 on PATH, where dev.sh setup's find_python311 finds it.
+      # cache: pip reuses downloaded packages until requirements-dev.txt changes.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      # The same command a new contributor runs first. Also proves setup works on a clean machine.
+      - name: Setup (venv, dev tools, .env from .env.example)
+        run: bash scripts/dev.sh setup
+      # Lint, the five repository rules and pytest: identical to `make check` locally.
+      - name: Check (Definition of Done, item 1)
+        run: bash scripts/check.sh
+      # Smoke test: doctor must run without crashing. Services and long CI paths give WARN, not FAIL.
+      # doctor exits 1 only on FAIL, so WARNs (autocrlf, Mock HCM down, repo path) keep the job green.
+      - name: Doctor (local profile)
+        run: bash scripts/dev.sh doctor --profile local
+      # Windows runners don't reliably have make (the reason dev.sh exists), so Linux only.
+      - name: Makefile forwards to dev.sh
+        if: runner.os == 'Linux'
+        run: make help
